@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="A shared family to-do list for a wedding.">
+<title>Wedding To-Do List</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&family=Yatra+One&display=swap">
+<style>
+/* Layout: a band in the chosen event's own colour, event switcher below it, then one column: add, to do, done. */
+:root {
+  --bg: #f6f8fb; --surface: #ffffff; --fg: #1d2433; --muted: #596275; --line: #d5dbe6; --box: #7a8498;
+  --general: #28477f; --on-general: #ffffff;
+  --mehndi: #2c6136; --on-mehndi: #ffffff;
+  --engagement: #a3195b; --on-engagement: #ffffff;
+  --haldi: #f5b916; --on-haldi: #352500;
+  --marriage: #b3182a; --on-marriage: #ffffff;
+  --display: "Yatra One", "Kohinoor Devanagari", Georgia, serif;
+  --body: "Mukta", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121722; --surface: #1b2230; --fg: #eaeef6; --muted: #a4aec2; --line: #323c4f; --box: #8792a8;
+    --general: #35588f; --mehndi: #34713f; --engagement: #a92b67; --haldi: #e3ab1a; --marriage: #b52c3b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121722; --surface: #1b2230; --fg: #eaeef6; --muted: #a4aec2; --line: #323c4f; --box: #8792a8;
+  --general: #35588f; --mehndi: #34713f; --engagement: #a92b67; --haldi: #e3ab1a; --marriage: #b52c3b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 1.0625rem/1.45 var(--body); }
+[data-event="general"] { --ev: var(--general); --on-ev: var(--on-general); }
+[data-event="mehndi"] { --ev: var(--mehndi); --on-ev: var(--on-mehndi); }
+[data-event="engagement"] { --ev: var(--engagement); --on-ev: var(--on-engagement); }
+[data-event="haldi"] { --ev: var(--haldi); --on-ev: var(--on-haldi); }
+[data-event="marriage"] { --ev: var(--marriage); --on-ev: var(--on-marriage); }
+button, input { font: inherit; color: inherit; }
+button, a { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+
+.wrap {
+  max-width: 45rem; margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.band {
+  background: var(--ev); color: var(--on-ev);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 1.5rem);
+  padding-bottom: 1.5rem;
+}
+.band-in { display: grid; gap: .75rem; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; font-weight: 500; }
+h1 { margin: 0; font: 400 2.5rem/1.1 var(--display); text-wrap: balance; }
+.count, .tab-n { font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 4px; overflow: hidden; border: 1px solid var(--on-ev); }
+.bar-fill { height: 100%; width: 0; background: var(--on-ev); transition: width .25s; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: 1rem; }
+.tab {
+  flex: 1 1 auto; min-height: 44px; padding: .375rem .75rem; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  text-decoration: none; font-weight: 500;
+}
+.tab:hover { border-color: var(--box); }
+.tab-n { color: var(--muted); font-size: .875rem; }
+.tab[aria-current] { background: var(--ev); border-color: var(--ev); color: var(--on-ev); }
+.tab[aria-current] .tab-n { color: inherit; }
+
+main { display: grid; gap: 1.5rem; padding-bottom: 5rem; }
+.add { display: flex; gap: .5rem; }
+.add input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 .875rem;
+  border: 1px solid var(--box); border-radius: 6px; background: var(--surface);
+}
+.add input::placeholder { color: var(--muted); opacity: 1; }
+.add button {
+  min-height: 48px; padding: 0 1.125rem; border: 0; border-radius: 6px;
+  background: var(--ev); color: var(--on-ev); font-weight: 700; cursor: pointer;
+}
+.add button:hover { filter: brightness(1.08); }
+h2 { margin: 0 0 .25rem; font-size: 1.125rem; font-weight: 700; }
+h2 .count { color: var(--muted); font-weight: 400; margin-left: .25rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+li label { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: .75rem; padding-block: .6875rem; cursor: pointer; }
+li label span { min-width: 0; overflow-wrap: anywhere; }
+.check {
+  appearance: none; flex: none; width: 24px; height: 24px; margin: 0; cursor: pointer;
+  border: 2px solid var(--box); border-radius: 5px; background: var(--surface); display: grid; place-items: center;
+}
+.check:checked { background: var(--ev); border-color: var(--ev); }
+.check:checked::after {
+  content: ""; width: 6px; height: 12px; margin-top: -3px;
+  border: solid var(--on-ev); border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.is-done label span { color: var(--muted); text-decoration: line-through; }
+.del { flex: none; width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 1.375rem; line-height: 1; cursor: pointer; }
+.del:hover { background: var(--line); color: var(--fg); }
+.empty, .note { margin: 0; padding-block: .625rem; color: var(--muted); }
+.note { padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--fg); }
+.unlock { display: grid; gap: .75rem; padding-block: 1.5rem; }
+.unlock p { margin: 0; }
+.unlock label { font-weight: 700; }
+.leave { justify-self: start; min-height: 44px; padding: 0 1rem; border: 1px solid var(--box); border-radius: 6px; background: none; cursor: pointer; }
+.toast {
+  position: fixed; inset: auto 0 0; background: var(--fg); color: var(--bg);
+  padding-block: .625rem calc(.625rem + env(safe-area-inset-bottom, 0px));
+}
+.toast-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.toast span { min-width: 0; overflow-wrap: anywhere; }
+.toast button { min-height: 44px; padding: 0 1rem; border: 1px solid var(--bg); border-radius: 6px; background: none; font-weight: 700; cursor: pointer; }
+.toast button:focus-visible { outline-color: var(--bg); }
+@media (max-width: 30rem) { h1 { font-size: 2.125rem; } }
+@media (prefers-reduced-motion: reduce) { .bar-fill { transition: none; } }
+</style>
+</head>
+<body>
+
+<div id="app" data-event="general">
+  <header class="band">
+    <div class="wrap band-in">
+      <div class="top"><span>Wedding To-Do List</span><span class="count" id="overall"></span></div>
+      <h1 id="title">Family list</h1>
+      <div class="bar" id="bar" role="progressbar" aria-label="Tasks done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-fill" id="fill"></div></div>
+      <div class="count" id="progress">Enter your family passcode to open the list</div>
+    </div>
+  </header>
+  <div class="wrap">
+    <p class="note" id="note" role="status" hidden></p>
+    <form class="unlock" id="unlock-form">
+      <label for="passcode">Family passcode</label>
+      <div class="add">
+        <input id="passcode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-describedby="unlock-help">
+        <button id="unlock-button" type="submit">Open list</button>
+      </div>
+      <p id="unlock-help">This phone or browser will remember the passcode. On a shared device, press “Forget passcode” when you finish.</p>
+    </form>
+    <nav class="tabs" id="tabs" aria-label="Wedding events"></nav>
+    <main id="list">
+      <form class="add" id="add-form">
+        <input id="new-task" type="text" maxlength="200" autocomplete="off" disabled>
+        <button id="add-button" type="submit" disabled>Add task</button>
+      </form>
+      <section aria-labelledby="todo-h">
+        <h2 id="todo-h">To do<span class="count" id="todo-n"></span></h2>
+        <ul id="todo"></ul>
+        <p class="empty" id="todo-empty">Your tasks will appear here. Use the box above to add one.</p>
+      </section>
+      <section aria-labelledby="done-h">
+        <h2 id="done-h">Done<span class="count" id="done-n"></span></h2>
+        <ul id="done"></ul>
+        <p class="empty" id="done-empty">Tick a task and it moves here.</p>
+      </section>
+      <button class="leave" id="leave" type="button">Forget passcode on this device</button>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" hidden>
+    <div class="wrap toast-in"><span id="toast-text"></span><button id="undo" type="button">Undo</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var EVENTS = [
+    ["general", "General"], ["mehndi", "Mehndi"], ["engagement", "Engagement"],
+    ["haldi", "Haldi"], ["marriage", "Marriage"]
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  // The publishable key is meant to be public. The database checks the family passcode on every call.
+  var API = "https://zagpykmtrsmtipofodqn.supabase.co/rest/v1/rpc/";
+  var KEY = "sb_publishable_yV-q6__FF1_rgxXLncGJyg_ZFdbPQM6";
+  var STORE = "wedding-todo-passcode";
+  var code = "", tasks = [], loaded = false, canWrite = false, removed = null, toastTimer;
+  var pending = 0, revision = 0, loading = false, offline = false;
+  var current = "general", queues = {};
+
+  function readHash() {
+    var h = location.hash.slice(1);
+    current = EVENTS.some(function (e) { return e[0] === h; }) ? h : "general";
+    render();
+  }
+  function note(text) { $("note").textContent = text || ""; $("note").hidden = !text; }
+
+  // Writes to the same task run one after another.
+  function write(id, job) {
+    var run = (queues[id] || Promise.resolve()).then(job);
+    var settled = run.catch(function () {}).then(function () {
+      if (queues[id] === settled) delete queues[id];
+    });
+    queues[id] = settled;
+    return run;
+  }
+  async function rpc(name, args) {
+    var res = await fetch(API + name, {
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(15000),
+      headers: { "Content-Type": "application/json", apikey: KEY },
+      body: JSON.stringify(Object.assign({ p_code: code }, args))
+    });
+    if (!res.ok) {
+      var body = await res.json().catch(function () { return {}; });
+      var err = new Error(body.message || "Request failed");
+      err.code = body.code;
+      throw err;
+    }
+    return res.status === 204 ? null : res.json();
+  }
+  // Save first, then show the change, so the page never claims something was saved when it wasn't.
+  function change(id, name, args, apply) {
+    pending++; revision++;
+    var session = code;
+    return write(id, function () {
+      if (session !== code) throw new Error("Locked");
+      return rpc(name, args);
+    }).then(function () {
+      if (session === code) apply();
+    }).finally(function () {
+      pending--; revision++;
+      if (session === code && loaded && !pending) { render(); refresh(); }
+    });
+  }
+  function failed(err) {
+    if (!code) return;
+    if (err.code === "28000") { lock("The passcode has changed. Enter the new one."); return; }
+    note(err.code === "54000"
+      ? "This change was not saved because the list is full. Delete some tasks, then try again."
+      : "This change was not saved. Check your internet connection and try again.");
+  }
+  function lock(message) {
+    code = ""; tasks = []; loaded = false; canWrite = false; offline = false; revision++;
+    removed = null; clearTimeout(toastTimer);
+    $("toast").hidden = true; $("toast-text").textContent = ""; $("new-task").value = "";
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    note(message);
+    render();
+  }
+  function accept(rows) {
+    tasks = rows.map(function (v) {
+      return { id: v.id, event: v.event, text: v.text, done: v.done === true, order: Number(v.order) || 0 };
+    });
+    sortTasks();
+    loaded = canWrite = true;
+    render();
+  }
+  function sortTasks() { tasks.sort(function (a, b) { return a.order - b.order; }); }
+  async function refresh() {
+    if (!code || !loaded || loading || pending || document.hidden) return;
+    loading = true;
+    var at = revision, session = code;
+    try {
+      var rows = await rpc("wedding_todo_list");
+      if (session !== code) return;
+      if (offline) { offline = false; note(""); }
+      // Skip this copy if someone changed a task here while it was loading.
+      if (at === revision && !pending) accept(rows);
+    } catch (err) {
+      if (session !== code) return;
+      if (err.code === "28000") lock("The passcode has changed. Enter the new one.");
+      else { offline = true; note("The list can't be updated right now, so it may be out of date. It will keep trying."); }
+    } finally { loading = false; }
+  }
+
+  function row(t) {
+    var li = document.createElement("li"), label = document.createElement("label");
+    var box = document.createElement("input"), text = document.createElement("span");
+    li.className = t.done ? "is-done" : "";
+    box.type = "checkbox"; box.className = "check"; box.id = "check-" + t.id;
+    box.checked = t.done; box.disabled = !canWrite;
+    box.addEventListener("change", function () {
+      var value = box.checked;
+      note("");
+      change(t.id, "wedding_todo_set_done", { p_id: t.id, p_done: value }, function () {
+        tasks = tasks.map(function (x) { return x.id === t.id ? Object.assign({}, x, { done: value }) : x; });
+      }).catch(failed);
+    });
+    text.textContent = t.text;
+    label.append(box, text); li.append(label);
+    if (canWrite) {
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "del"; del.id = "delete-" + t.id;
+      del.textContent = "×"; del.title = "Delete task";
+      del.setAttribute("aria-label", "Delete " + t.text);
+      del.addEventListener("click", function () { remove(t); });
+      li.append(del);
+    }
+    return li;
+  }
+
+  function save(t) {
+    return change(t.id, "wedding_todo_save", {
+      p_id: t.id, p_event: t.event, p_text: t.text, p_done: t.done, p_order: t.order
+    }, function () {
+      tasks = tasks.filter(function (x) { return x.id !== t.id; }).concat(t);
+      sortTasks();
+    });
+  }
+  function remove(t) {
+    note("");
+    var session = code;
+    change(t.id, "wedding_todo_delete", { p_id: t.id }, function () {
+      tasks = tasks.filter(function (x) { return x.id !== t.id; });
+    }).then(function () {
+      if (session !== code) return;
+      removed = t;
+      $("toast-text").textContent = "Deleted: " + t.text;
+      $("toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { $("toast").hidden = true; removed = null; }, 8000);
+    }).catch(failed);
+  }
+
+  function render() {
+    var name = EVENTS.find(function (e) { return e[0] === current; })[1];
+    var focused = document.activeElement && document.activeElement.id;
+    var mine = tasks.filter(function (t) { return t.event === current; });
+    var open = mine.filter(function (t) { return !t.done; });
+    var done = mine.filter(function (t) { return t.done; });
+    var pct = mine.length ? Math.round(done.length / mine.length * 100) : 0;
+
+    $("app").dataset.event = current;
+    $("title").textContent = loaded ? name : "Family list";
+    $("unlock-form").hidden = loaded;
+    $("tabs").hidden = $("list").hidden = $("bar").hidden = !loaded;
+    $("overall").hidden = !loaded;
+    if (!loaded) $("progress").textContent = "Enter your family passcode to open the list";
+    $("new-task").placeholder = "New " + name + " task";
+    $("new-task").setAttribute("aria-label", "New " + name + " task");
+    $("new-task").disabled = $("add-button").disabled = !canWrite;
+
+    $("tabs").replaceChildren.apply($("tabs"), EVENTS.map(function (e) {
+      var a = document.createElement("a"), n = document.createElement("span");
+      var all = tasks.filter(function (t) { return t.event === e[0]; });
+      a.className = "tab"; a.href = "#" + e[0]; a.id = "tab-" + e[0];
+      a.append(e[1]);
+      if (loaded) {
+        n.className = "tab-n";
+        n.textContent = all.filter(function (t) { return t.done; }).length + "/" + all.length;
+        a.append(n);
+      }
+      if (e[0] === current) a.setAttribute("aria-current", "page");
+      return a;
+    }));
+
+    if (loaded) {
+      $("overall").textContent = tasks.filter(function (t) { return t.done; }).length + " of " + tasks.length + " done in total";
+      $("progress").textContent = done.length + " of " + mine.length + " done";
+      $("fill").style.width = pct + "%";
+      $("bar").setAttribute("aria-valuenow", pct);
+      $("todo-n").textContent = " " + open.length;
+      $("done-n").textContent = " " + done.length;
+      $("todo-empty").textContent = mine.length ? "Everything for " + name + " is done." : "No " + name + " tasks yet. Use the box above to add one.";
+    }
+    $("todo").replaceChildren.apply($("todo"), open.map(row));
+    $("done").replaceChildren.apply($("done"), done.map(row));
+    $("todo-empty").hidden = open.length > 0;
+    $("done-empty").hidden = done.length > 0;
+    if (focused && $(focused) && document.activeElement !== $(focused)) $(focused).focus({ preventScroll: true });
+  }
+
+  $("add-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = $("new-task"), text = input.value.trim();
+    if (!text || !canWrite) { input.focus(); return; }
+    note("");
+    input.value = "";
+    // Newest first, so an added task shows right under the box.
+    save({ id: crypto.randomUUID(), event: current, text: text, done: false, order: -Date.now() }).catch(function (err) {
+      if (code && !input.value) input.value = text;
+      failed(err);
+    });
+    input.focus();
+  });
+  $("undo").addEventListener("click", function () {
+    var t = removed;
+    if (!t) return;
+    removed = null; clearTimeout(toastTimer); $("toast").hidden = true;
+    save(t).catch(failed);
+  });
+  window.addEventListener("hashchange", readHash);
+  readHash();
+
+  async function unlock(value, remembered) {
+    $("unlock-button").disabled = true;
+    code = value.toLowerCase().replace(/[^a-z0-9]/g, "");
+    note(remembered ? "Opening your list…" : "");
+    try {
+      var rows = await rpc("wedding_todo_list");
+      try { localStorage.setItem(STORE, code); } catch (e) {}
+      $("passcode").value = "";
+      note("");
+      accept(rows);
+    } catch (err) {
+      if (err.code === "28000") {
+        lock("That passcode isn't right. Check it and try again.");
+      } else {
+        if (remembered) $("passcode").value = code;
+        code = "";
+        note("The list can't be reached. Check your internet connection, then press Open list.");
+      }
+    } finally { $("unlock-button").disabled = false; }
+  }
+  $("unlock-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if ($("passcode").value.trim()) unlock($("passcode").value, false);
+  });
+  $("leave").addEventListener("click", function () { lock("This device no longer remembers the passcode."); });
+  document.addEventListener("visibilitychange", refresh);
+  window.addEventListener("online", refresh);
+  setInterval(refresh, 5000);
+
+  var saved = "";
+  try { saved = localStorage.getItem(STORE) || ""; } catch (e) {}
+  if (saved) unlock(saved, true);
+})();
+</script>
+</body>
+</html>
